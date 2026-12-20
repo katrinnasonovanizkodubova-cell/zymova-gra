@@ -80,14 +80,17 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation} butt
 (() => {
 'use strict';
 const $=id=>document.getElementById(id);
-const stages=[
-[
-['3 × 4',[7,12,16],12],['6 × 2',[12,8,14],12],['5 × 7',[30,40,35],35],['8 × 4',[28,32,36],32],['9 × 3',[27,18,36],27]
-],
-[
-['3 × (2 + 4)',[10,18,24],18],['(2 + 3) × 4',[20,14,24],20],['7 × (8 − 5)',[51,28,21],21],['(9 − 4) × 6',[12,30,36],30],['8 × (3 + 4)',[56,28,64],56]
-]
-];
+function randInt(min,max){return min+Math.floor(Math.random()*(max-min+1));}
+function divisionTask(){
+ const d=randInt(2,9), q=randInt(2,9), dividend=d*q;
+ let a=q, b=randInt(2,9);
+ while(b===a)b=randInt(2,9);
+ let c=(a+b)%9+1;
+ while(c===a||c===b)c=(c+randInt(1,8))%9+1;
+ return [dividend+' ÷ '+d,[a,b,c],q];
+}
+const stages=[[],[]];
+function newTasks(){for(let l=1;l<=2;l++){stages[l]=[];for(let i=0;i<5;i++)stages[l].push(divisionTask());}}
 const awards=[[],['Шапка','Шарф','Жилетка','Рукавички','Чобітки'],['Столик','Чайник','Дві чашки','Печиво','Ліхтарик']];
 const props=[['table','tea-table.png'],['teapot','teapot.png'],['cups','cups.png'],['cookies','cookies.png'],['lantern','lantern.png'],['rabbit','bunny.png']];
 const el={stage:$('stage'),fall:$('fallzone'),hero:$('hero'),question:$('question'),math:$('math'),progress:$('progress'),feedback:$('feedback'),dialog:$('dialog'),pTitle:$('panelTitle'),pText:$('panelText'),example:$('example'),proceed:$('proceed'),again:$('again'),pause:$('pause'),live:$('live')};
@@ -179,18 +182,18 @@ function present(){
  clearMarks();phase='play';setPause(false,true);expose(true);el.dialog.hidden=true;
  const [label,values]=stages[level-1][n];el.question.textContent=label+' = ?';
  answers=shuffle(values);answers.forEach((value,i)=>{digits[i].textContent=value;buttons[i].setAttribute('aria-label','Відповідь '+value);buttons[i].removeAttribute('aria-disabled');});
- elapsed=0;draw();announce(level===2?'Спочатку порахуй у дужках':'Обери правильну сніжинку');
+ elapsed=0;draw();announce('Обери правильну сніжинку');
 }
 function dialog(title,desc,action,next,withExample=false,repeat=false){
  phase='dialog';setPause(false,true);expose(false);el.dialog.hidden=false;el.pTitle.textContent=title;el.pText.textContent=desc;
- el.example.hidden=!withExample;el.example.textContent=withExample?'2 × (3 + 4) = 2 × 7 = 14':'';
+ el.example.hidden=!withExample;el.example.textContent=withExample?'24 ÷ 6 = 4':'';
  el.proceed.textContent=action;el.proceed.onclick=next;el.again.hidden=!repeat;
  el.live.textContent=title+'. '+desc;el.feedback.textContent='';
  el.proceed.focus({preventScroll:true});
 }
 function levelTwoIntro(){
  level=2;n=0;count=0;score();$('levelNumber').textContent='Рівень 2';$('levelName').textContent='Зимове чаювання';
- dialog('Зимове чаювання','Спочатку порахуй у дужках, а потім виконай множення.','Почати рівень 2',present,true,true);
+ dialog('Зимове чаювання','Діли так, щоб не залишалося остачі: підкаже таблиця множення.','Почати рівень 2',present,true,true);
 }
 function end(){
  if(level===1){dialog('Сніговик зігрівся!','Усі п’ять речей на місці. Час запросити гостя на чай.','Рівень 2: Зимове чаювання',levelTwoIntro,false,true);}
@@ -203,7 +206,7 @@ function select(i){
  const b=buttons[i];const right=stages[level-1][n][2];
  if(answers[i]!==right){
    b.classList.add('wrong');wrongTimers.push(setTimeout(()=>b.classList.remove('wrong'),500));
-   announce(level===1?'Спробуй ще':'Спробуй ще. Спочатку порахуй у дужках','bad');return;
+   announce('Спробуй ще','bad');return;
  }
  phase='locked';clearMarks();b.classList.add('good');buttons.forEach(x=>x.setAttribute('aria-disabled','true'));count++;score();
  if(level===1)hero(count);else placed[props[count-1][0]].classList.add('on');
@@ -217,7 +220,7 @@ function select(i){
  },ADVANCE);
 }
 function reset(){
- token++;clearTimeout(tick);clearTimeout(bunnyTimer);clearMarks();level=1;n=0;count=0;answers=[];
+ token++;clearTimeout(tick);clearTimeout(bunnyTimer);clearMarks();newTasks();level=1;n=0;count=0;answers=[];
  Object.values(placed).forEach(a=>a.classList.remove('on'));$('levelNumber').textContent='Рівень 1';$('levelName').textContent='Зігрій сніговика';hero(0);
  score();present();
 }
